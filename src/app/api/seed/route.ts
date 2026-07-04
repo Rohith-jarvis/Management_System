@@ -1,0 +1,170 @@
+import { NextResponse } from 'next/server';
+import bcrypt from 'bcryptjs';
+import { db } from '@/lib/db';
+
+// POST /api/seed — Seed demo data (run once)
+export async function POST() {
+  try {
+    // Clean existing data
+    await db.application.deleteMany();
+    await db.job.deleteMany();
+    await db.recruiterProfile.deleteMany();
+    await db.studentProfile.deleteMany();
+    await db.user.deleteMany();
+
+    // Create TPO
+    const tpoPassword = await bcrypt.hash('admin123', 10);
+    const tpo = await db.user.create({
+      data: { email: 'tpo@college.edu', name: 'Dr. Rajesh Kumar', password: tpoPassword, role: 'TPO' },
+    });
+
+    // Create Recruiters
+    const recruiter1Password = await bcrypt.hash('recruiter123', 10);
+    const recruiter1User = await db.user.create({
+      data: { email: 'hr@tcs.com', name: 'Priya Sharma', password: recruiter1Password, role: 'RECRUITER' },
+    });
+    const recruiter1 = await db.recruiterProfile.create({
+      data: { userId: recruiter1User.id, company: 'TCS', designation: 'HR Lead', phone: '+91-9876543210' },
+    });
+
+    const recruiter2Password = await bcrypt.hash('recruiter123', 10);
+    const recruiter2User = await db.user.create({
+      data: { email: 'careers@infosys.com', name: 'Amit Patel', password: recruiter2Password, role: 'RECRUITER' },
+    });
+    const recruiter2 = await db.recruiterProfile.create({
+      data: { userId: recruiter2User.id, company: 'Infosys', designation: 'Talent Acquisition', phone: '+91-9876543211' },
+    });
+
+    const recruiter3Password = await bcrypt.hash('recruiter123', 10);
+    const recruiter3User = await db.user.create({
+      data: { email: 'hiring@wipro.com', name: 'Sneha Reddy', password: recruiter3Password, role: 'RECRUITER' },
+    });
+    const recruiter3 = await db.recruiterProfile.create({
+      data: { userId: recruiter3User.id, company: 'Wipro', designation: 'Campus Recruiter', phone: '+91-9876543212' },
+    });
+
+    // Create Students
+    const branches = ['CSE', 'ECE', 'IT', 'ME', 'CE', 'EE'];
+    const studentData = [
+      { name: 'Arjun Mehta', branch: 'CSE', cgpa: 9.2, backlogs: 0, rollNo: 'CSE2024001' },
+      { name: 'Neha Gupta', branch: 'CSE', cgpa: 8.8, backlogs: 0, rollNo: 'CSE2024002' },
+      { name: 'Rahul Verma', branch: 'CSE', cgpa: 7.5, backlogs: 1, rollNo: 'CSE2024003' },
+      { name: 'Kavya Nair', branch: 'ECE', cgpa: 9.0, backlogs: 0, rollNo: 'ECE2024001' },
+      { name: 'Vikram Singh', branch: 'ECE', cgpa: 8.1, backlogs: 0, rollNo: 'ECE2024002' },
+      { name: 'Priya Iyer', branch: 'IT', cgpa: 8.6, backlogs: 0, rollNo: 'IT2024001' },
+      { name: 'Aditya Joshi', branch: 'IT', cgpa: 7.9, backlogs: 0, rollNo: 'IT2024002' },
+      { name: 'Riya Sharma', branch: 'CSE', cgpa: 9.5, backlogs: 0, rollNo: 'CSE2024004' },
+      { name: 'Karthik Raman', branch: 'ME', cgpa: 8.3, backlogs: 0, rollNo: 'ME2024001' },
+      { name: 'Ananya Das', branch: 'CSE', cgpa: 7.2, backlogs: 2, rollNo: 'CSE2024005' },
+      { name: 'Deepak Kumar', branch: 'CE', cgpa: 7.8, backlogs: 0, rollNo: 'CE2024001' },
+      { name: 'Meera Pillai', branch: 'ECE', cgpa: 8.9, backlogs: 0, rollNo: 'ECE2024003' },
+      { name: 'Siddharth Rao', branch: 'CSE', cgpa: 6.8, backlogs: 0, rollNo: 'CSE2024006' },
+      { name: 'Pooja Agarwal', branch: 'IT', cgpa: 9.1, backlogs: 0, rollNo: 'IT2024003' },
+      { name: 'Rohit Gupta', branch: 'EE', cgpa: 7.6, backlogs: 1, rollNo: 'EE2024001' },
+      { name: 'Shruti Mishra', branch: 'CSE', cgpa: 8.4, backlogs: 0, rollNo: 'CSE2024007' },
+      { name: 'Nikhil Pandey', branch: 'ME', cgpa: 7.0, backlogs: 0, rollNo: 'ME2024002' },
+      { name: 'Tanvi Deshmukh', branch: 'ECE', cgpa: 8.7, backlogs: 0, rollNo: 'ECE2024004' },
+      { name: 'Harsh Vardhan', branch: 'CSE', cgpa: 6.5, backlogs: 3, rollNo: 'CSE2024008' },
+      { name: 'Ishita Banerjee', branch: 'IT', cgpa: 8.0, backlogs: 0, rollNo: 'IT2024004' },
+    ];
+
+    const studentPassword = await bcrypt.hash('student123', 10);
+    const students: Array<{ id: string; branch: string; cgpa: number; backlogs: number }> = [];
+
+    for (let i = 0; i < studentData.length; i++) {
+      const s = studentData[i];
+      const user = await db.user.create({
+        data: {
+          email: `${s.rollNo.toLowerCase()}@college.edu`,
+          name: s.name,
+          password: studentPassword,
+          role: 'STUDENT',
+        },
+      });
+      const profile = await db.studentProfile.create({
+        data: {
+          userId: user.id,
+          rollNo: s.rollNo,
+          branch: s.branch,
+          cgpa: s.cgpa,
+          backlogs: s.backlogs,
+          semester: 6,
+          phone: `+91-${9000000000 + i}`,
+        },
+      });
+      students.push({ id: profile.id, branch: profile.branch, cgpa: profile.cgpa, backlogs: profile.backlogs });
+    }
+
+    // Create Jobs
+    const jobsData = [
+      { title: 'Software Engineer', company: 'TCS', postedById: recruiter1.id, minCgpa: 7.0, maxBacklogs: 0, eligibleBranches: 'CSE,IT,ECE', packageLPA: 7.0, location: 'Bangalore', description: 'Full-stack development role with focus on cloud-native applications. Work on enterprise-scale projects using Java, Angular, and microservices architecture.' },
+      { title: 'Systems Engineer', company: 'Infosys', postedById: recruiter2.id, minCgpa: 6.5, maxBacklogs: 2, eligibleBranches: 'CSE,IT,ECE,ME,CE,EE', packageLPA: 5.5, location: 'Hyderabad', description: 'Systems engineering role involving infrastructure management, DevOps practices, and application support for global clients.' },
+      { title: 'Data Analyst', company: 'Wipro', postedById: recruiter3.id, minCgpa: 8.0, maxBacklogs: 0, eligibleBranches: 'CSE,IT', packageLPA: 8.0, location: 'Pune', description: 'Data analytics role focused on business intelligence, data visualization, and machine learning model deployment.' },
+    ];
+
+    const jobs: Array<{ id: string; minCgpa: number; maxBacklogs: number; eligibleBranches: string }> = [];
+
+    for (const j of jobsData) {
+      const job = await db.job.create({
+        data: {
+          postedById: j.postedById,
+          title: j.title,
+          company: j.company,
+          minCgpa: j.minCgpa,
+          maxBacklogs: j.maxBacklogs,
+          eligibleBranches: j.eligibleBranches,
+          packageLPA: j.packageLPA,
+          location: j.location,
+          description: j.description,
+          deadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        },
+      });
+      jobs.push({ id: job.id, minCgpa: job.minCgpa, maxBacklogs: job.maxBacklogs, eligibleBranches: job.eligibleBranches });
+    }
+
+    // Create Applications with varied statuses
+    const statusOptions = ['APPLIED', 'SHORTLISTED', 'INTERVIEW', 'PLACED', 'REJECTED'];
+    let appCount = 0;
+
+    for (const job of jobs) {
+      const branches = job.eligibleBranches.split(',');
+      for (const student of students) {
+        if (
+          student.cgpa >= job.minCgpa &&
+          student.backlogs <= job.maxBacklogs &&
+          branches.includes(student.branch)
+        ) {
+          const statusIdx = appCount % 5;
+          await db.application.create({
+            data: {
+              studentId: student.id,
+              jobId: job.id,
+              status: statusOptions[statusIdx],
+            },
+          });
+          appCount++;
+        }
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: 'Database seeded with demo data',
+      stats: {
+        users: 1 + 3 + studentData.length,
+        students: studentData.length,
+        recruiters: 3,
+        jobs: jobs.length,
+        applications: appCount,
+      },
+      demoAccounts: {
+        tpo: { email: 'tpo@college.edu', password: 'admin123' },
+        recruiter: { email: 'hr@tcs.com', password: 'recruiter123' },
+        student: { email: 'cse2024001@college.edu', password: 'student123' },
+      },
+    });
+  } catch (error) {
+    console.error('Seed error:', error);
+    return NextResponse.json({ error: 'Seed failed', details: String(error) }, { status: 500 });
+  }
+}

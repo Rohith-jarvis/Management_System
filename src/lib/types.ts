@@ -1,0 +1,104 @@
+// ─── Shared Types ───
+
+export type Role = 'STUDENT' | 'TPO' | 'RECRUITER';
+export type AppStatus = 'APPLIED' | 'SHORTLISTED' | 'INTERVIEW' | 'PLACED' | 'REJECTED';
+export type JobStatus = 'OPEN' | 'CLOSED' | 'COMPLETED';
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  createdAt: string;
+  studentProfile?: StudentProfile | null;
+  recruiterProfile?: RecruiterProfile | null;
+}
+
+export interface StudentProfile {
+  id: string;
+  userId: string;
+  rollNo: string;
+  branch: string;
+  cgpa: number;
+  backlogs: number;
+  semester: number;
+  phone: string | null;
+  resumeUrl: string | null;
+  user?: { id: string; name: string; email: string };
+  _count?: { applications: number };
+}
+
+export interface RecruiterProfile {
+  id: string;
+  userId: string;
+  company: string;
+  designation: string | null;
+  phone: string | null;
+}
+
+export interface Job {
+  id: string;
+  postedById: string;
+  title: string;
+  description: string;
+  company: string;
+  minCgpa: number;
+  maxBacklogs: number;
+  eligibleBranches: string;
+  packageLPA: number | null;
+  location: string | null;
+  deadline: string | null;
+  status: JobStatus;
+  createdAt: string;
+  updatedAt: string;
+  postedBy?: { id: string; company: string; user?: { name: string; email: string } };
+  _count?: { applications: number };
+}
+
+export interface Application {
+  id: string;
+  studentId: string;
+  jobId: string;
+  status: AppStatus;
+  appliedAt: string;
+  updatedAt: string;
+  student?: StudentProfile & { user?: { name: string; email: string } };
+  job?: Job & { postedBy?: { company: string } };
+}
+
+export interface Analytics {
+  metrics: {
+    totalStudents: number;
+    totalJobs: number;
+    totalApplications: number;
+    placedCount: number;
+    avgCgpa: number;
+    placementRate: number;
+  };
+  branchStats: { branch: string; _count: { id: number } }[];
+  statusBreakdown: { status: string; _count: { id: number } }[];
+  recentPlacements: Application[];
+}
+
+export interface AgentMatchResult {
+  job: { id: string; title: string; company: string };
+  agentReport: {
+    totalStudents: number;
+    eligibleCount: number;
+    ineligibleCount: number;
+    eligibilityRate: number;
+    applicationsCreated: number;
+    criteria: { minCgpa: number; maxBacklogs: number; eligibleBranches: string[] };
+  };
+  eligibleStudents: Array<{
+    id: string; name: string; email: string; rollNo: string;
+    branch: string; cgpa: number; backlogs: number;
+  }>;
+  ineligibleStudents: Array<{
+    id: string; name: string; rollNo: string; reason: string;
+  }>;
+  spreadsheetData: Array<Record<string, string | number>>;
+  notifications: Array<{ to: string; subject: string; status: string; timestamp: string }>;
+}
+
+export type View = 'login' | 'tpo' | 'student' | 'recruiter';
