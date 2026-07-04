@@ -21,20 +21,22 @@ model User {
 }
 
 model StudentProfile {
-  id        String   @id @default(cuid())
-  userId    String   @unique
-  rollNo    String
-  branch    String   // CSE, ECE, ME, CE, EE, IT, etc.
-  cgpa      Float    @default(0.0)
-  backlogs  Int      @default(0)
-  semester  Int      @default(1)
-  phone     String?
-  resumeUrl String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  rollNo          String
+  branch          String   // CSE, ECE, ME, CE, EE, IT, etc.
+  cgpa            Float    @default(0.0)
+  backlogs        Int      @default(0)
+  semester        Int      @default(1)
+  phone           String?
+  resumeUrl       String?
+  extractedSkills String   @default("") // comma-separated e.g. "Java,Python,SQL,React"
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   applications Application[]
+  assessments  Assessment[]
 }
 
 model RecruiterProfile {
@@ -44,7 +46,7 @@ model RecruiterProfile {
   designation String?
   phone      String?
   createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  updatedAt DateTime @updatedAt
 
   user User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   jobs Job[]
@@ -68,18 +70,37 @@ model Job {
 
   postedBy     RecruiterProfile @relation(fields: [postedById], references: [id], onDelete: Cascade)
   applications  Application[]
+  assessments   Assessment[]
 }
 
 model Application {
-  id        String   @id @default(cuid())
-  studentId String
-  jobId     String
-  status    String   @default("APPLIED") // APPLIED | SHORTLISTED | INTERVIEW | PLACED | REJECTED
-  appliedAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String   @id @default(cuid())
+  studentId   String
+  jobId       String
+  status      String   @default("APPLIED") // APPLIED | SHORTLISTED | INTERVIEW | PLACED | REJECTED
+  assessmentScore Int  @default(-1) // -1 = not attempted, 0-100 = score
+  appliedAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
   job     Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   @@unique([studentId, jobId])
+}
+
+model Assessment {
+  id          String   @id @default(cuid())
+  jobId       String
+  studentId   String
+  score       Int      @default(0)        // 0-100 percentage
+  totalQuestions Int    @default(5)
+  correctAnswers Int    @default(0)
+  answers     String   @default("")       // JSON array of { questionIdx, selectedOption }
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+
+  job     Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, studentId])
 }

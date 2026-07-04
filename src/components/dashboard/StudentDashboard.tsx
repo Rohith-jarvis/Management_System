@@ -3,16 +3,22 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/stores/auth';
 import { api } from '@/lib/api';
-import type { Job, Application } from '@/lib/types';
+import type { Job, Application, ResumeParseResult } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { AssessmentModal } from './AssessmentModal';
 import {
   Briefcase, CheckCircle2, Clock, MapPin, IndianRupee, GraduationCap,
-  LogOut, User, FileText, AlertCircle, Building2, CalendarDays, Filter
+  LogOut, User, FileText, AlertCircle, Building2, Filter, Brain, Sparkles,
+  Upload, Tag, Hash, Layers, FileSearch,
 } from 'lucide-react';
 
 const STATUS_COLORS: Record<string, string> = {
@@ -24,13 +30,64 @@ const STATUS_COLORS: Record<string, string> = {
   OPEN: 'bg-emerald-100 text-emerald-800',
 };
 
+const CONFIDENCE_COLORS: Record<string, string> = {
+  high: 'bg-emerald-100 text-emerald-800',
+  medium: 'bg-amber-100 text-amber-800',
+  low: 'bg-slate-100 text-slate-600',
+};
+
+const SAMPLE_RESUME = `ARJUN MEHTA
+CSE2024001 | arjun.mehta@college.edu | +91-9000000001
+Bachelor of Technology in Computer Science & Engineering | CGPA: 9.2
+
+SKILLS & TECHNOLOGIES
+Languages: Java, Python, JavaScript, TypeScript, SQL, C++
+Frameworks: React, Next.js, Node.js, Express, Spring Boot, Django, Flutter
+Databases: PostgreSQL, MongoDB, Redis, MySQL
+Tools & Platforms: Git, GitHub, Docker, Kubernetes, AWS (EC2, S3, Lambda), Linux, VS Code, Postman
+Other: REST APIs, Microservices, CI/CD, Agile/Scrum, Data Structures, Algorithms, System Design
+
+ACADEMIC PROJECTS
+Online Learning Management System
+Built a full-stack web application using React, Node.js, and PostgreSQL supporting 500+ concurrent users with real-time notifications.
+
+E-Commerce Analytics Dashboard
+Developed a data visualization platform using Python, Pandas, and React with interactive charts for sales forecasting.
+
+AI-Powered Chatbot for Student Queries
+Created an NLP-based chatbot using Python, TensorFlow, and Flask that handles 1000+ student queries daily.
+
+INTERNSHIP EXPERIENCE
+Software Developer Intern at TechCorp Solutions (May 2024 - July 2024)
+- Developed RESTful APIs using Node.js and Express serving 10,000+ daily requests
+- Implemented CI/CD pipelines using GitHub Actions and Docker
+- Worked on microservices architecture migration from monolithic application
+
+CERTIFICATIONS
+- AWS Certified Solutions Architect Associate
+- Meta Front-End Developer Professional Certificate`;
+
 export function StudentDashboard() {
   const { user, token, logout } = useAuth();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
-  const [profile, setProfile] = useState<{ branch: string; cgpa: number; backlogs: number; rollNo: string; semester: number } | null>(null);
+  const [profile, setProfile] = useState<{
+    branch: string; cgpa: number; backlogs: number; rollNo: string;
+    semester: number; extractedSkills: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('ALL');
+
+  // Resume parser state
+  const [resumeText, setResumeText] = useState('');
+  const [parseResult, setParseResult] = useState<ResumeParseResult | null>(null);
+  const [parsing, setParsing] = useState(false);
+  const [showResumeDialog, setShowResumeDialog] = useState(false);
+
+  // Assessment state
+  const [assessmentJobId, setAssessmentJobId] = useState('');
+  const [assessmentJobTitle, setAssessmentJobTitle] = useState('');
+  const [showAssessment, setShowAssessment] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!token) return;
@@ -47,6 +104,7 @@ export function StudentDashboard() {
         backlogs: user.studentProfile.backlogs,
         rollNo: user.studentProfile.rollNo,
         semester: user.studentProfile.semester,
+        extractedSkills: user.studentProfile.extractedSkills || '',
       } : null);
     } catch (err) {
       toast.error('Failed to load data');
@@ -70,18 +128,52 @@ export function StudentDashboard() {
   const hasApplied = (jobId: string) => applications.some(a => a.jobId === jobId);
   const getApplicationStatus = (jobId: string) => applications.find(a => a.jobId === jobId)?.status;
 
-  const handleApply = async (jobId: string) => {
+  const handleApplyClick = (jobId: string, jobTitle: string) => {
+    setAssessmentJobId(jobId);
+    setAssessmentJobTitle(jobTitle);
+    setShowAssessment(true);
+  };
+
+  const handleAssessmentComplete = async () => {
+    setShowAssessment(false);
+    // After passing assessment, submit the application
     if (!token) return;
     try {
-      await api.applyToJob(token, jobId);
-      toast.success('Application submitted successfully!');
+      await api.applyToJob(token, assessmentJobId);
+      toast.success('Application submitted successfully after passing assessment!');
       loadData();
     } catch (err) {
       toast.error((err as Error).message);
     }
   };
 
+  const handleParseResume = async () => {
+    if (!token || !resumeText.trim()) {
+      toast.error('Please enter resume text');
+      return;
+    }
+    setParsing(true);
+    try {
+      const result = await api.parseResume(token, resumeText);
+      setParseResult(result);
+      toast.success(result.summary);
+      // Refresh profile to get updated skills
+      const meRes = await api.me(token);
+      if (meRes.user.studentProfile) {
+        setProfile(p => p ? {
+          ...p,
+          extractedSkills: meRes.user.studentProfile!.extractedSkills || '',
+        } : p);
+      }
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setParsing(false);
+    }
+  };
+
   const filteredApps = statusFilter === 'ALL' ? applications : applications.filter(a => a.status === statusFilter);
+  const mySkills = profile?.extractedSkills ? profile.extractedSkills.split(',').filter(Boolean) : [];
 
   if (loading) {
     return (
@@ -148,6 +240,20 @@ export function StudentDashboard() {
                   </div>
                 </div>
               </div>
+
+              {/* Skills display */}
+              {mySkills.length > 0 && (
+                <>
+                  <Separator className="my-4" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Tag className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-xs font-medium text-muted-foreground mr-1">Extracted Skills ({mySkills.length}):</span>
+                    {mySkills.map((skill, i) => (
+                      <Badge key={i} variant="secondary" className="text-xs">{skill.trim()}</Badge>
+                    ))}
+                  </div>
+                </>
+              )}
             </CardContent>
           </Card>
         )}
@@ -156,6 +262,13 @@ export function StudentDashboard() {
           <TabsList className="mb-4">
             <TabsTrigger value="jobs"><Briefcase className="w-4 h-4 mr-1.5" />Available Jobs</TabsTrigger>
             <TabsTrigger value="applied"><FileText className="w-4 h-4 mr-1.5" />My Applications ({applications.length})</TabsTrigger>
+            <TabsTrigger value="resume">
+              <FileSearch className="w-4 h-4 mr-1.5" />
+              Resume Skills
+              {mySkills.length > 0 && (
+                <Badge variant="secondary" className="ml-1.5 text-[10px] px-1.5 py-0">{mySkills.length}</Badge>
+              )}
+            </TabsTrigger>
           </TabsList>
 
           {/* Jobs Tab */}
@@ -217,8 +330,9 @@ export function StudentDashboard() {
                           ))}
                         </div>
                       ) : (
-                        <Button size="sm" className="w-full" onClick={() => handleApply(job.id)}>
-                          Apply Now
+                        <Button size="sm" className="w-full" onClick={() => handleApplyClick(job.id, job.title)}>
+                          <Brain className="w-4 h-4 mr-1.5" />
+                          Apply & Take Assessment
                         </Button>
                       )}
                     </CardContent>
@@ -267,7 +381,14 @@ export function StudentDashboard() {
                             Applied: {new Date(app.appliedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                           </p>
                         </div>
-                        <Badge className={`shrink-0 ${STATUS_COLORS[app.status]}`}>{app.status}</Badge>
+                        <div className="flex items-center gap-2">
+                          {app.assessmentScore >= 0 && (
+                            <Badge variant="outline" className={app.assessmentScore >= 40 ? 'text-emerald-600' : 'text-red-500'}>
+                              Assessment: {app.assessmentScore}%
+                            </Badge>
+                          )}
+                          <Badge className={`shrink-0 ${STATUS_COLORS[app.status]}`}>{app.status}</Badge>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -275,8 +396,166 @@ export function StudentDashboard() {
               </div>
             )}
           </TabsContent>
+
+          {/* Resume Parser Tab */}
+          <TabsContent value="resume">
+            <div className="grid gap-6 lg:grid-cols-2">
+              {/* Input section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Upload className="w-5 h-5" />
+                    AI Resume Skill Extractor
+                  </CardTitle>
+                  <CardDescription>
+                    Paste your resume text below. Our AI parser will extract technical skills, categorize them, and update your profile automatically.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label>Resume Text</Label>
+                    <Textarea
+                      value={resumeText}
+                      onChange={e => setResumeText(e.target.value)}
+                      placeholder="Paste your full resume text here..."
+                      className="min-h-[250px] font-mono text-xs"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button onClick={handleParseResume} disabled={parsing} className="flex-1">
+                      <Sparkles className="w-4 h-4 mr-1.5" />
+                      {parsing ? 'Analyzing...' : 'Extract Skills'}
+                    </Button>
+                    <Button variant="outline" onClick={() => { setResumeText(SAMPLE_RESUME); }}>
+                      Load Sample
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Results section */}
+              <div className="space-y-4">
+                {/* Existing skills */}
+                {mySkills.length > 0 && !parseResult && (
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-sm">Your Current Skills</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex flex-wrap gap-1.5">
+                        {mySkills.map((skill, i) => (
+                          <Badge key={i} variant="secondary" className="text-xs">{skill.trim()}</Badge>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Parse results */}
+                {parseResult && (
+                  <>
+                    {/* Summary card */}
+                    <Card>
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-3 mb-3">
+                          <div className="p-2 rounded-lg bg-violet-100 text-violet-700">
+                            <Sparkles className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="font-semibold text-sm">{parseResult.summary}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {parseResult.skillCount} skills across {Object.keys(parseResult.categoryBreakdown).length} categories
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Category breakdown */}
+                        <div className="space-y-2">
+                          {Object.entries(parseResult.categoryBreakdown).map(([cat, count]) => {
+                            const max = Math.max(...Object.values(parseResult.categoryBreakdown));
+                            const pct = Math.round((count / max) * 100);
+                            const catLabel = cat.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                            return (
+                              <div key={cat} className="flex items-center gap-2">
+                                <span className="w-24 text-xs text-muted-foreground truncate">{catLabel}</span>
+                                <div className="flex-1 h-4 bg-slate-100 rounded-full overflow-hidden">
+                                  <div className="h-full bg-primary/60 rounded-full transition-all" style={{ width: `${pct}%` }} />
+                                </div>
+                                <span className="w-6 text-xs text-right font-medium">{count}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    {/* Extracted skills list */}
+                    <Card>
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm flex items-center gap-2">
+                          <Tag className="w-4 h-4" />
+                          Extracted Skills ({parseResult.extractedSkills.length})
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <ScrollArea className="max-h-[200px]">
+                          <div className="space-y-1">
+                            {parseResult.extractedSkills.map((s, i) => (
+                              <div key={i} className="flex items-center justify-between py-1">
+                                <span className="text-sm">{s.skill}</span>
+                                <div className="flex items-center gap-2">
+                                  <Badge variant="outline" className="text-[10px]">
+                                    {s.category.replace(/-/g, ' ')}
+                                  </Badge>
+                                  <Badge className={`text-[10px] ${CONFIDENCE_COLORS[s.confidence]}`}>
+                                    {s.confidence}
+                                  </Badge>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </ScrollArea>
+                      </CardContent>
+                    </Card>
+
+                    {/* Projects */}
+                    {parseResult.projects.length > 0 && (
+                      <Card>
+                        <CardHeader className="pb-2">
+                          <CardTitle className="text-sm flex items-center gap-2">
+                            <Layers className="w-4 h-4" />
+                            Detected Projects ({parseResult.projects.length})
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="space-y-1.5">
+                            {parseResult.projects.map((p, i) => (
+                              <p key={i} className="text-sm flex items-start gap-2">
+                                <Hash className="w-3.5 h-3.5 text-muted-foreground mt-0.5 shrink-0" />
+                                {p}
+                              </p>
+                            ))}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          </TabsContent>
         </Tabs>
       </main>
+
+      {/* Assessment Modal */}
+      <AssessmentModal
+        open={showAssessment}
+        onOpenChange={setShowAssessment}
+        jobId={assessmentJobId}
+        jobTitle={assessmentJobTitle}
+        token={token || ''}
+        onAssessmentComplete={handleAssessmentComplete}
+      />
     </div>
   );
 }

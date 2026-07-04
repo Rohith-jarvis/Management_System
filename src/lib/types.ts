@@ -24,8 +24,10 @@ export interface StudentProfile {
   semester: number;
   phone: string | null;
   resumeUrl: string | null;
+  extractedSkills: string;
   user?: { id: string; name: string; email: string };
   _count?: { applications: number };
+  assessments?: AssessmentRecord[];
 }
 
 export interface RecruiterProfile {
@@ -60,10 +62,24 @@ export interface Application {
   studentId: string;
   jobId: string;
   status: AppStatus;
+  assessmentScore: number;
   appliedAt: string;
   updatedAt: string;
   student?: StudentProfile & { user?: { name: string; email: string } };
   job?: Job & { postedBy?: { company: string } };
+}
+
+export interface AssessmentRecord {
+  id: string;
+  jobId: string;
+  studentId: string;
+  score: number;
+  totalQuestions: number;
+  correctAnswers: number;
+  answers: string;
+  completedAt: string | null;
+  createdAt: string;
+  job?: { title: string; company: string };
 }
 
 export interface Analytics {
@@ -78,6 +94,33 @@ export interface Analytics {
   branchStats: { branch: string; _count: { id: number } }[];
   statusBreakdown: { status: string; _count: { id: number } }[];
   recentPlacements: Application[];
+  // Advanced analytics
+  eligibilityRatio: {
+    eligible: number;
+    ineligible: number;
+    ratio: string;
+    eligiblePercent: number;
+  };
+  atRiskStudents: Array<{
+    id: string;
+    name: string;
+    email: string;
+    rollNo: string;
+    branch: string;
+    cgpa: number;
+    avgAssessmentScore: number;
+    assessmentsTaken: number;
+    applicationsCount: number;
+    riskLevel: string;
+    assessmentDetails: Array<{ job: string; company: string; score: number }>;
+  }>;
+  assessmentStats: {
+    totalTaken: number;
+    averageScore: number;
+    passRate: number;
+    scoreDistribution: Array<{ range: string; count: number }>;
+  };
+  topSkills: Array<{ skill: string; studentCount: number }>;
 }
 
 export interface AgentMatchResult {
@@ -99,6 +142,36 @@ export interface AgentMatchResult {
   }>;
   spreadsheetData: Array<Record<string, string | number>>;
   notifications: Array<{ to: string; subject: string; status: string; timestamp: string }>;
+}
+
+// Assessment question type
+export interface AssessmentQuestion {
+  question: string;
+  options: string[];
+  correctIndex: number;
+}
+
+export interface AssessmentPayload {
+  jobId: string;
+  jobTitle: string;
+  domain: string;
+  questions: AssessmentQuestion[];
+  timeLimitSeconds: number;
+}
+
+// Resume parsing result
+export interface ResumeParseResult {
+  success: boolean;
+  extractedSkills: Array<{
+    skill: string;
+    category: string;
+    confidence: 'high' | 'medium' | 'low';
+  }>;
+  skillCount: number;
+  categoryBreakdown: Record<string, number>;
+  projects: string[];
+  skillsString: string;
+  summary: string;
 }
 
 export type View = 'login' | 'tpo' | 'student' | 'recruiter';

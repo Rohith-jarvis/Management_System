@@ -1,4 +1,4 @@
-import type { User, Job, Application, Analytics, AgentMatchResult } from './types';
+import type { User, Job, Application, Analytics, AgentMatchResult, ResumeParseResult, AssessmentPayload, AssessmentRecord } from './types';
 
 const BASE = '';
 
@@ -66,6 +66,23 @@ export const api = {
   // Agent Matchmaker
   runMatch: (token: string, jobId: string) =>
     fetch(`${BASE}/api/agent/match`, { method: 'POST', headers: headers(token), body: JSON.stringify({ jobId }) }).then(r => handle<AgentMatchResult>(r)),
+
+  // Resume Parser
+  parseResume: (token: string, resumeText: string) =>
+    fetch(`${BASE}/api/student/parse-resume`, { method: 'POST', headers: headers(token), body: JSON.stringify({ resumeText }) }).then(r => handle<ResumeParseResult>(r)),
+
+  // Assessments
+  getAssessment: (token: string, jobId: string) =>
+    fetch(`${BASE}/api/assessments?jobId=${jobId}`, { headers: headers(token) }).then(r => handle<{ alreadyCompleted: boolean; assessment?: AssessmentRecord; assessment?: AssessmentPayload }>(r)),
+
+  submitAssessment: (token: string, jobId: string, answers: number[], timeTakenSeconds?: number) =>
+    fetch(`${BASE}/api/assessments`, { method: 'POST', headers: headers(token), body: JSON.stringify({ jobId, answers, timeTakenSeconds }) }).then(r => handle<{
+      success: boolean; passed: boolean; score: number; correctCount: number;
+      totalQuestions: number; percentage: number; results: Array<{
+        questionIndex: number; selectedOption: number; correctOption: number;
+        isCorrect: boolean; question: string;
+      }>; timeTakenSeconds: number | null; assessmentId: string; message: string;
+    }>(r)),
 
   // Seed
   seed: () =>

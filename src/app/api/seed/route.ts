@@ -6,6 +6,7 @@ import { db } from '@/lib/db';
 export async function POST() {
   try {
     // Clean existing data
+    await db.assessment.deleteMany();
     await db.application.deleteMany();
     await db.job.deleteMany();
     await db.recruiterProfile.deleteMany();
@@ -46,26 +47,26 @@ export async function POST() {
     // Create Students
     const branches = ['CSE', 'ECE', 'IT', 'ME', 'CE', 'EE'];
     const studentData = [
-      { name: 'Arjun Mehta', branch: 'CSE', cgpa: 9.2, backlogs: 0, rollNo: 'CSE2024001' },
-      { name: 'Neha Gupta', branch: 'CSE', cgpa: 8.8, backlogs: 0, rollNo: 'CSE2024002' },
-      { name: 'Rahul Verma', branch: 'CSE', cgpa: 7.5, backlogs: 1, rollNo: 'CSE2024003' },
-      { name: 'Kavya Nair', branch: 'ECE', cgpa: 9.0, backlogs: 0, rollNo: 'ECE2024001' },
-      { name: 'Vikram Singh', branch: 'ECE', cgpa: 8.1, backlogs: 0, rollNo: 'ECE2024002' },
-      { name: 'Priya Iyer', branch: 'IT', cgpa: 8.6, backlogs: 0, rollNo: 'IT2024001' },
-      { name: 'Aditya Joshi', branch: 'IT', cgpa: 7.9, backlogs: 0, rollNo: 'IT2024002' },
-      { name: 'Riya Sharma', branch: 'CSE', cgpa: 9.5, backlogs: 0, rollNo: 'CSE2024004' },
-      { name: 'Karthik Raman', branch: 'ME', cgpa: 8.3, backlogs: 0, rollNo: 'ME2024001' },
-      { name: 'Ananya Das', branch: 'CSE', cgpa: 7.2, backlogs: 2, rollNo: 'CSE2024005' },
-      { name: 'Deepak Kumar', branch: 'CE', cgpa: 7.8, backlogs: 0, rollNo: 'CE2024001' },
-      { name: 'Meera Pillai', branch: 'ECE', cgpa: 8.9, backlogs: 0, rollNo: 'ECE2024003' },
-      { name: 'Siddharth Rao', branch: 'CSE', cgpa: 6.8, backlogs: 0, rollNo: 'CSE2024006' },
-      { name: 'Pooja Agarwal', branch: 'IT', cgpa: 9.1, backlogs: 0, rollNo: 'IT2024003' },
-      { name: 'Rohit Gupta', branch: 'EE', cgpa: 7.6, backlogs: 1, rollNo: 'EE2024001' },
-      { name: 'Shruti Mishra', branch: 'CSE', cgpa: 8.4, backlogs: 0, rollNo: 'CSE2024007' },
-      { name: 'Nikhil Pandey', branch: 'ME', cgpa: 7.0, backlogs: 0, rollNo: 'ME2024002' },
-      { name: 'Tanvi Deshmukh', branch: 'ECE', cgpa: 8.7, backlogs: 0, rollNo: 'ECE2024004' },
-      { name: 'Harsh Vardhan', branch: 'CSE', cgpa: 6.5, backlogs: 3, rollNo: 'CSE2024008' },
-      { name: 'Ishita Banerjee', branch: 'IT', cgpa: 8.0, backlogs: 0, rollNo: 'IT2024004' },
+      { name: 'Arjun Mehta', branch: 'CSE', cgpa: 9.2, backlogs: 0, rollNo: 'CSE2024001', skills: 'Java,Python,JavaScript,React,Node.js,PostgreSQL,Docker,AWS,Git,SQL' },
+      { name: 'Neha Gupta', branch: 'CSE', cgpa: 8.8, backlogs: 0, rollNo: 'CSE2024002', skills: 'Python,Machine Learning,TensorFlow,Pandas,NumPy,SQL,Data Structures,Algorithms' },
+      { name: 'Rahul Verma', branch: 'CSE', cgpa: 7.5, backlogs: 1, rollNo: 'CSE2024003', skills: 'JavaScript,React,HTML,CSS,Node.js,MongoDB,Git' },
+      { name: 'Kavya Nair', branch: 'ECE', cgpa: 9.0, backlogs: 0, rollNo: 'ECE2024001', skills: 'Python,C,Matlab,SQL,VHDL,Verilog,Embedded Systems,Git' },
+      { name: 'Vikram Singh', branch: 'ECE', cgpa: 8.1, backlogs: 0, rollNo: 'ECE2024002', skills: 'C,C++,Python,Arduino,SQL,Linux,Git' },
+      { name: 'Priya Iyer', branch: 'IT', cgpa: 8.6, backlogs: 0, rollNo: 'IT2024001', skills: 'Java,Python,SQL,React,Angular,Node.js,PostgreSQL,Docker,Git' },
+      { name: 'Aditya Joshi', branch: 'IT', cgpa: 7.9, backlogs: 0, rollNo: 'IT2024002', skills: 'JavaScript,React,Node.js,MongoDB,Express,Git' },
+      { name: 'Riya Sharma', branch: 'CSE', cgpa: 9.5, backlogs: 0, rollNo: 'CSE2024004', skills: 'Java,Python,JavaScript,TypeScript,React,Next.js,Node.js,Express,PostgreSQL,Redis,Docker,Kubernetes,AWS,Git,Data Structures,Algorithms,System Design' },
+      { name: 'Karthik Raman', branch: 'ME', cgpa: 8.3, backlogs: 0, rollNo: 'ME2024001', skills: 'Python,SQL,AutoCAD,SolidWorks,Matlab,C,ANSYS,Git' },
+      { name: 'Ananya Das', branch: 'CSE', cgpa: 7.2, backlogs: 2, rollNo: 'CSE2024005', skills: 'HTML,CSS,JavaScript,PHP,MySQL,Git' },
+      { name: 'Deepak Kumar', branch: 'CE', cgpa: 7.8, backlogs: 0, rollNo: 'CE2024001', skills: 'Python,SQL,AutoCAD,Staad Pro,Matlab,Git' },
+      { name: 'Meera Pillai', branch: 'ECE', cgpa: 8.9, backlogs: 0, rollNo: 'ECE2024003', skills: 'Python,C++,SQL,VHDL,Embedded Systems,Linux,Git,Docker' },
+      { name: 'Siddharth Rao', branch: 'CSE', cgpa: 6.8, backlogs: 0, rollNo: 'CSE2024006', skills: 'Java,SQL,HTML,CSS,JavaScript,Git' },
+      { name: 'Pooja Agarwal', branch: 'IT', cgpa: 9.1, backlogs: 0, rollNo: 'IT2024003', skills: 'Python,Java,SQL,Machine Learning,Deep Learning,PyTorch,Pandas,NumPy,Scikit-learn,React,Node.js,PostgreSQL,Git' },
+      { name: 'Rohit Gupta', branch: 'EE', cgpa: 7.6, backlogs: 1, rollNo: 'EE2024001', skills: 'Python,SQL,MATLAB,C,Linux,Git' },
+      { name: 'Shruti Mishra', branch: 'CSE', cgpa: 8.4, backlogs: 0, rollNo: 'CSE2024007', skills: 'Java,Python,JavaScript,React,Spring Boot,MySQL,Redis,Docker,Git,Agile' },
+      { name: 'Nikhil Pandey', branch: 'ME', cgpa: 7.0, backlogs: 0, rollNo: 'ME2024002', skills: 'C,Python,SQL,AutoCAD,MATLAB,Git' },
+      { name: 'Tanvi Deshmukh', branch: 'ECE', cgpa: 8.7, backlogs: 0, rollNo: 'ECE2024004', skills: 'Python,C++,VHDL,Verilog,SQL,Embedded Systems,Linux,Docker,Git' },
+      { name: 'Harsh Vardhan', branch: 'CSE', cgpa: 6.5, backlogs: 3, rollNo: 'CSE2024008', skills: 'HTML,CSS,JavaScript,PHP,Git' },
+      { name: 'Ishita Banerjee', branch: 'IT', cgpa: 8.0, backlogs: 0, rollNo: 'IT2024004', skills: 'Java,Python,SQL,React,Angular,Docker,AWS,Git' },
     ];
 
     const studentPassword = await bcrypt.hash('student123', 10);
@@ -90,6 +91,7 @@ export async function POST() {
           backlogs: s.backlogs,
           semester: 6,
           phone: `+91-${9000000000 + i}`,
+          extractedSkills: (s as Record<string, string>).skills || '',
         },
       });
       students.push({ id: profile.id, branch: profile.branch, cgpa: profile.cgpa, backlogs: profile.backlogs });

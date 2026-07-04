@@ -19,7 +19,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
 import {
   Users, Briefcase, FileText, Trophy, TrendingUp, Search, Plus, Trash2,
-  Bot, Mail, Download, RefreshCw, LogOut, GraduationCap, ChevronRight, BarChart3
+  Bot, Mail, Download, RefreshCw, LogOut, GraduationCap, ChevronRight, BarChart3,
+  Brain, Sparkles, AlertTriangle, CheckCircle2,
 } from 'lucide-react';
 
 const STATUS_COLORS: Record<string, string> = {
@@ -228,7 +229,8 @@ export function TPODashboard() {
             <TabsTrigger value="drives"><Briefcase className="w-4 h-4 mr-1.5" />Drives</TabsTrigger>
             <TabsTrigger value="students"><Users className="w-4 h-4 mr-1.5" />Students</TabsTrigger>
             <TabsTrigger value="agent"><Bot className="w-4 h-4 mr-1.5" />Agent</TabsTrigger>
-            <TabsTrigger value="branches"><BarChart3 className="w-4 h-4 mr-1.5" />Analytics</TabsTrigger>
+            <TabsTrigger value="placement-analytics"><TrendingUp className="w-4 h-4 mr-1.5" />Placement Analytics</TabsTrigger>
+            <TabsTrigger value="branches"><BarChart3 className="w-4 h-4 mr-1.5" />Charts</TabsTrigger>
           </TabsList>
 
           {/* Drives Tab */}
@@ -460,7 +462,286 @@ export function TPODashboard() {
             </Card>
           </TabsContent>
 
-          {/* Analytics Tab */}
+          {/* Placement Analytics Tab — Advanced Features */}
+          <TabsContent value="placement-analytics">
+            <div className="space-y-6">
+
+              {/* ─── Row 1: Total Placed + Eligible vs Ineligible Ratio ─── */}
+              <div className="grid gap-4 md:grid-cols-2">
+
+                {/* Total Placed Students Card */}
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Trophy className="w-5 h-5 text-emerald-600" />
+                      Total Placed Students
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex items-end gap-4 mb-4">
+                      <div>
+                        <p className="text-5xl font-bold text-emerald-600">{analytics?.metrics.placedCount || 0}</p>
+                        <p className="text-sm text-muted-foreground">out of {analytics?.metrics.totalStudents} students</p>
+                      </div>
+                      <div className="flex-1 pb-2">
+                        <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                          <span>Placement Rate</span>
+                          <span className="font-semibold text-foreground">{analytics?.metrics.placementRate}%</span>
+                        </div>
+                        <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full transition-all"
+                            style={{ width: `${analytics?.metrics.placementRate || 0}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    {analytics?.recentPlacements && analytics.recentPlacements.length > 0 && (
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Recent Placements</p>
+                        {analytics.recentPlacements.slice(0, 5).map(p => (
+                          <div key={p.id} className="flex items-center justify-between text-sm py-1">
+                            <span className="truncate">{p.student?.user?.name}</span>
+                            <span className="text-xs text-muted-foreground">{p.job?.company} {p.job?.packageLPA ? `(${p.job.packageLPA} LPA)` : ''}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Eligible vs Ineligible Ratio */}
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Users className="w-5 h-5 text-blue-600" />
+                      Eligible vs Ineligible Ratio
+                    </CardTitle>
+                    <CardDescription>Across all active placement drives, how many students meet basic criteria</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex items-center gap-6 mb-4">
+                      {/* Visual ratio bar */}
+                      <div className="flex-1">
+                        <div className="flex h-10 rounded-lg overflow-hidden">
+                          <div
+                            className="bg-emerald-500 flex items-center justify-center text-white text-xs font-bold transition-all"
+                            style={{ width: `${analytics?.eligibilityRatio.eligiblePercent || 50}%` }}
+                          >
+                            {analytics?.eligibilityRatio.eligible || 0}
+                          </div>
+                          <div
+                            className="bg-red-400 flex items-center justify-center text-white text-xs font-bold transition-all"
+                            style={{ width: `${100 - (analytics?.eligibilityRatio.eligiblePercent || 50)}%` }}
+                          >
+                            {analytics?.eligibilityRatio.ineligible || 0}
+                          </div>
+                        </div>
+                        <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                            Eligible ({analytics?.eligibilityRatio.eligiblePercent || 0}%)
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
+                            Ineligible ({100 - (analytics?.eligibilityRatio.eligiblePercent || 0)}%)
+                          </span>
+                        </div>
+                      </div>
+                      {/* Ratio display */}
+                      <div className="text-center px-4 py-2 rounded-lg bg-slate-100 shrink-0">
+                        <p className="text-2xl font-bold">{analytics?.eligibilityRatio.ratio || 'N/A'}</p>
+                        <p className="text-xs text-muted-foreground">Ratio</p>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-muted-foreground">
+                      This ratio represents the average eligibility across all {analytics?.metrics.totalJobs} drives. A ratio below 1.0 indicates most students face eligibility barriers. Consider expanding branch or CGPA criteria.
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* ─── Row 2: Assessment Analytics + Top Skills ─── */}
+              <div className="grid gap-4 md:grid-cols-2">
+
+                {/* Assessment Analytics */}
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Brain className="w-5 h-5 text-violet-600" />
+                      Assessment Analytics
+                    </CardTitle>
+                    <CardDescription>Student performance on eligibility assessments</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-3 gap-3 mb-4">
+                      <div className="p-3 rounded-lg bg-slate-50 text-center">
+                        <p className="text-2xl font-bold">{analytics?.assessmentStats.totalTaken || 0}</p>
+                        <p className="text-[10px] text-muted-foreground">Assessments Taken</p>
+                      </div>
+                      <div className="p-3 rounded-lg bg-slate-50 text-center">
+                        <p className="text-2xl font-bold">{analytics?.assessmentStats.averageScore || 0}%</p>
+                        <p className="text-[10px] text-muted-foreground">Avg Score</p>
+                      </div>
+                      <div className="p-3 rounded-lg bg-slate-50 text-center">
+                        <p className="text-2xl font-bold">{analytics?.assessmentStats.passRate || 0}%</p>
+                        <p className="text-[10px] text-muted-foreground">Pass Rate</p>
+                      </div>
+                    </div>
+
+                    {/* Score Distribution */}
+                    <p className="text-xs font-medium text-muted-foreground mb-2">Score Distribution</p>
+                    <div className="space-y-2">
+                      {analytics?.assessmentStats.scoreDistribution.map(s => {
+                        const maxCount = Math.max(...(analytics?.assessmentStats.scoreDistribution.map(x => x.count) || [1]));
+                        const pct = Math.round((s.count / maxCount) * 100);
+                        const colorMap: Record<string, string> = {
+                          '0-20': 'bg-red-400',
+                          '21-40': 'bg-amber-400',
+                          '41-60': 'bg-yellow-400',
+                          '61-80': 'bg-emerald-400',
+                          '81-100': 'bg-teal-500',
+                        };
+                        return (
+                          <div key={s.range} className="flex items-center gap-3">
+                            <span className="w-16 text-xs font-mono text-muted-foreground">{s.range}%</span>
+                            <div className="flex-1 h-5 bg-slate-100 rounded-full overflow-hidden">
+                              <div className={`h-full ${colorMap[s.range] || 'bg-slate-400'} rounded-full transition-all`} style={{ width: `${pct}%` }} />
+                            </div>
+                            <span className="w-6 text-xs text-right font-medium">{s.count}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Top Skills Across Students */}
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Sparkles className="w-5 h-5 text-amber-600" />
+                      Top Skills Across Students
+                    </CardTitle>
+                    <CardDescription>Most common skills extracted from student resumes via AI parser</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {(analytics?.topSkills && analytics.topSkills.length > 0) ? (
+                      <ScrollArea className="max-h-[260px]">
+                        <div className="space-y-2">
+                          {analytics.topSkills.map((s, i) => {
+                            const maxCount = analytics?.topSkills[0]?.studentCount || 1;
+                            const pct = Math.round((s.studentCount / maxCount) * 100);
+                            return (
+                              <div key={s.skill} className="flex items-center gap-3">
+                                <span className="w-5 text-xs text-muted-foreground text-right">{i + 1}</span>
+                                <span className="w-28 text-sm font-medium truncate">{s.skill}</span>
+                                <div className="flex-1 h-5 bg-slate-100 rounded-full overflow-hidden">
+                                  <div className="h-full bg-amber-400/80 rounded-full transition-all" style={{ width: `${pct}%` }} />
+                                </div>
+                                <span className="w-12 text-xs text-right text-muted-foreground">{s.studentCount} students</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </ScrollArea>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+                        <Sparkles className="w-8 h-8 mb-2 opacity-30" />
+                        <p className="text-sm">No resume skills extracted yet.</p>
+                        <p className="text-xs">Students need to use the Resume Skill Extractor in their portal.</p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* ─── Row 3: At-Risk Students ─── */}
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 rounded-lg bg-red-100 text-red-700">
+                      <AlertTriangle className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-base">At-Risk Students</CardTitle>
+                      <CardDescription>
+                        Students with CGPA 8.0+ but assessment scores below 50% — high academic performers who struggle with technical assessments
+                      </CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {(analytics?.atRiskStudents && analytics.atRiskStudents.length > 0) ? (
+                    <>
+                      <div className="flex flex-wrap gap-2 mb-4">
+                        <Badge variant="destructive" className="text-xs">
+                          {analytics.atRiskStudents.length} at-risk student{analytics.atRiskStudents.length !== 1 ? 's' : ''} identified
+                        </Badge>
+                        <Badge variant="outline" className="text-xs">
+                          Criteria: CGPA {'\u003e'}= 8.0, Avg Assessment Score {'<'} 50%
+                        </Badge>
+                      </div>
+
+                      <ScrollArea className="max-h-[350px]">
+                        <div className="space-y-2">
+                          {analytics.atRiskStudents.map(s => (
+                            <div key={s.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg border border-red-100 bg-red-50/30">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className={`w-2 h-10 rounded-full shrink-0 ${
+                                  s.riskLevel === 'CRITICAL' ? 'bg-red-500' : s.riskLevel === 'HIGH' ? 'bg-orange-500' : 'bg-amber-400'
+                                }`} />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <p className="font-medium text-sm truncate">{s.name}</p>
+                                    <Badge variant="outline" className={`text-[10px] ${
+                                      s.riskLevel === 'CRITICAL' ? 'text-red-600 border-red-300' :
+                                      s.riskLevel === 'HIGH' ? 'text-orange-600 border-orange-300' : 'text-amber-600 border-amber-300'
+                                    }`}>
+                                      {s.riskLevel}
+                                    </Badge>
+                                  </div>
+                                  <p className="text-xs text-muted-foreground">{s.rollNo} &middot; {s.branch} &middot; {s.applicationsCount} application{s.applicationsCount !== 1 ? 's' : ''}</p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-4 shrink-0">
+                                <div className="text-right">
+                                  <p className="text-lg font-bold text-emerald-600">{s.cgpa}</p>
+                                  <p className="text-[10px] text-muted-foreground">CGPA</p>
+                                </div>
+                                <div className="text-right">
+                                  <p className="text-lg font-bold text-red-600">{s.avgAssessmentScore}%</p>
+                                  <p className="text-[10px] text-muted-foreground">Avg Assessment</p>
+                                </div>
+                                <div className="hidden sm:block max-w-[200px]">
+                                  <p className="text-[10px] text-muted-foreground mb-0.5">Assessment Breakdown:</p>
+                                  {s.assessmentDetails.map((a, i) => (
+                                    <p key={i} className="text-[10px] text-muted-foreground truncate">
+                                      {a.job} ({a.company}): <span className={a.score >= 40 ? 'text-emerald-600' : 'text-red-500'}>{a.score}%</span>
+                                    </p>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </ScrollArea>
+                    </>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+                      <CheckCircle2 className="w-8 h-8 mb-2 opacity-30" />
+                      <p className="text-sm">No at-risk students identified.</p>
+                      <p className="text-xs mt-1">Students need to complete assessments before risk analysis can be performed.</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+            </div>
+          </TabsContent>
+
+          {/* Charts Tab (renamed from Analytics) */}
           <TabsContent value="branches">
             <div className="grid gap-4 md:grid-cols-2">
               <Card>
