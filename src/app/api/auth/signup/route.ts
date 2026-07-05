@@ -30,8 +30,11 @@ export async function POST(request: NextRequest) {
     });
 
     // Create role-specific profile
+    let studentProfile = null;
+    let recruiterProfile = null;
+
     if (role === 'STUDENT') {
-      await db.studentProfile.create({
+      studentProfile = await db.studentProfile.create({
         data: {
           userId: user.id,
           rollNo: profileData.rollNo || 'NA',
@@ -43,7 +46,7 @@ export async function POST(request: NextRequest) {
         },
       });
     } else if (role === 'RECRUITER') {
-      await db.recruiterProfile.create({
+      recruiterProfile = await db.recruiterProfile.create({
         data: {
           userId: user.id,
           company: profileData.company || 'Unknown',
@@ -55,7 +58,14 @@ export async function POST(request: NextRequest) {
 
     const token = signToken({ userId: user.id, email: user.email, role: user.role });
 
-    return NextResponse.json({ user, token }, { status: 201 });
+    return NextResponse.json({
+      user: {
+        ...user,
+        studentProfile,
+        recruiterProfile,
+      },
+      token,
+    }, { status: 201 });
   } catch (error) {
     console.error('Signup error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

@@ -12,6 +12,15 @@ const SKILL_DICT: Record<string, string[]> = {
   tools: ['git', 'github', 'gitlab', 'bitbucket', 'jira', 'confluence', 'vs code', 'intellij', 'eclipse', 'postman', 'swagger', 'figma', 'sketch', 'adobe xd', 'junit', 'mocha', 'jest', 'pytest', 'selenium', 'cypress', 'playwright', 'maven', 'gradle', 'npm', 'yarn', 'pnpm', 'pip', 'pipenv', 'conda', 'microsoft office', 'excel', 'power bi', 'tableau'],
   ml: ['machine learning', 'deep learning', 'tensorflow', 'pytorch', 'keras', 'scikit-learn', 'sklearn', 'numpy', 'pandas', 'matplotlib', 'seaborn', 'opencv', 'nlp', 'natural language processing', 'computer vision', 'reinforcement learning', 'nltk', 'spacy', 'hugging face', 'transformers', 'langchain', 'openai', 'gpt', 'llm', 'neural network', 'cnn', 'rnn', 'lstm', 'bert', 'gpt-4', 'stable diffusion'],
   concepts: ['agile', 'scrum', 'kanban', 'oop', 'object oriented', 'design patterns', 'solid principles', 'clean code', 'tdd', 'test driven', 'restful', 'soa', 'event driven', 'domain driven design', 'ci cd', 'devops', 'sre', 'site reliability', 'system design', 'data structures', 'algorithms', 'os', 'operating systems', 'computer networks', 'dbms', 'cn', 'os concepts'],
+  soft_skills: [
+    'communication', 'leadership', 'teamwork', 'collaboration', 'collaborative',
+    'problem solving', 'analytical problem solving', 'critical thinking', 'analytical thinking',
+    'analytical mindset', 'time management', 'adaptability', 'creativity', 'conflict resolution',
+    'attention to detail', 'decision making', 'interpersonal', 'presentation', 'negotiation',
+    'active listening', 'empathy', 'self-motivated', 'self motivated', 'team player',
+    'work ethic', 'project management', 'public speaking', 'relationship building',
+    'organizational skills', 'problem-solving'
+  ],
 };
 
 export async function POST(request: NextRequest) {
@@ -94,20 +103,52 @@ export async function POST(request: NextRequest) {
       categoryBreakdown[item.category] = (categoryBreakdown[item.category] || 0) + 1;
     }
 
-    // Also extract project titles (lines that look like project headings)
-    const projectLines = resumeText
+    // Also extract project titles (lines that look like project headings) and categorize them.
+    const excludePatterns = /\b(college|university|school|institute|academy|education|degree|b\.tech|m\.tech|hsc|sslc|intern|internship|experience|employer|hiring|company)\b/i;
+    const projectKeywords = /\b(system|app|platform|portal|engine|tool|bot|dashboard|website|web\s*app|api|service)s?\b/i;
+
+    const rawProjectLines = resumeText
       .split('\n')
+      .map(line => line.trim())
       .filter(line => {
-        const trimmed = line.trim();
-        // Common project section patterns
+        if (!line) return false;
+        if (excludePatterns.test(line)) return false;
         return (
-          /^(project|academic project|personal project|major project|minor project|capstone|thesis)[:\s]/i.test(trimmed) ||
-          /^(?!#)(?!-)(?!•)(?!·).{5,80}$/.test(trimmed) && /system|app|platform|portal|engine|tool|bot|dashboard|website|web app|api|service/i.test(trimmed)
+          /^(project|academic project|personal project|major project|minor project|capstone|thesis)[:\s]/i.test(line) ||
+          (/^(?!#)(?!-)(?!•)(?!·).{5,120}$/.test(line) && projectKeywords.test(line))
         );
       })
       .map(line => line.replace(/^[\s\-#•·:]+/, '').trim())
       .filter(Boolean)
-      .slice(0, 5);
+      .slice(0, 6);
+
+    const detectProjectCategory = (title: string) => {
+      const lower = title.toLowerCase();
+      if (/\b(machine learning|deep learning|nlp|computer vision|data analytics|data science|prediction|model|tensorflow|pytorch|keras|scikit-learn|sklearn)\b/.test(lower)) {
+        return 'Machine Learning';
+      }
+      if (/\b(web|website|web app|web application|frontend|back end|backend|react|next\.js|angular|vue|svelte|bootstrap|tailwind|ui|ux|portal)\b/.test(lower)) {
+        return 'Web Application';
+      }
+      if (/\b(mobile|android|ios|flutter|react native|xamarin|swift|kotlin)\b/.test(lower)) {
+        return 'Mobile App';
+      }
+      if (/\b(api|service|microservice|backend|server|node\.js|express|django|flask|spring|spring boot|graphql|rest)\b/.test(lower)) {
+        return 'Backend Service';
+      }
+      if (/\b(data analytics|dashboard|report|visualization|business intelligence|power bi|tableau|excel|sql|postgres|mongodb|database)\b/.test(lower)) {
+        return 'Data / Analytics';
+      }
+      if (/\b(automation|tool|bot|script|pipeline|workflow|integration)\b/.test(lower)) {
+        return 'Automation / Tooling';
+      }
+      return 'Project';
+    };
+
+    const projects = rawProjectLines.map(title => ({
+      title,
+      category: detectProjectCategory(title),
+    }));
 
     // Update the student's extractedSkills in the database
     const skillNames = extracted.map(e => e.skill);
@@ -118,7 +159,10 @@ export async function POST(request: NextRequest) {
       if (profile) {
         await db.studentProfile.update({
           where: { id: profile.id },
-          data: { extractedSkills: skillsString },
+          data: { 
+            extractedSkills: skillsString,
+            resumeUrl: resumeText,
+          },
         });
       }
     }
@@ -128,7 +172,7 @@ export async function POST(request: NextRequest) {
       extractedSkills: extracted,
       skillCount: extracted.length,
       categoryBreakdown,
-      projects: projectLines,
+      projects,
       skillsString,
       summary: `Extracted ${extracted.length} technical skills across ${Object.keys(categoryBreakdown).length} categories from the resume.`,
     });

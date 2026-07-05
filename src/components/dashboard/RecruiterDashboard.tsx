@@ -42,6 +42,7 @@ export function RecruiterDashboard() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [selectedJobApps, setSelectedJobApps] = useState<Application[]>([]);
   const [selectedJobId, setSelectedJobId] = useState('');
+  const [activeTab, setActiveTab] = useState<'myjobs' | 'applicants' | 'agent'>('myjobs');
   const [loading, setLoading] = useState(true);
   const [showJobDialog, setShowJobDialog] = useState(false);
   const [agentResult, setAgentResult] = useState<import('@/lib/types').AgentMatchResult | null>(null);
@@ -71,6 +72,7 @@ export function RecruiterDashboard() {
     try {
       const res = await api.getApplications(token, jobId);
       setSelectedJobApps(res.applications);
+      setActiveTab('applicants');
     } catch {
       toast.error('Failed to load applications');
     }
@@ -186,7 +188,7 @@ export function RecruiterDashboard() {
           </Card>
         </div>
 
-        <Tabs defaultValue="myjobs">
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="mb-4">
             <TabsTrigger value="myjobs"><Briefcase className="w-4 h-4 mr-1.5" />My Jobs</TabsTrigger>
             <TabsTrigger value="applicants"><Users className="w-4 h-4 mr-1.5" />Applicants</TabsTrigger>

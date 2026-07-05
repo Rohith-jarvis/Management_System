@@ -1,0 +1,13 @@
+[build]
+  command = "npm run build"
+  publish = ".next/standalone"
+  functions = ".netlify/functions"
+
+[context.production.environment]
+  NODE_ENV = "production"
+  DATABASE_URL = "file:./db/custom.db"
+  NEXT_PUBLIC_BASE_PATH = ""
+
+[dev]
+  command = "npm run dev"
+  port = 3000

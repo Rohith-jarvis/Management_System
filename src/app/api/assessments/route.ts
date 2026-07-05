@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
         where: { jobId_studentId: { jobId, studentId: profile.id } },
       });
 
-      if (existing && existing.completedAt) {
+      if (existing && existing.completedAt && existing.score >= 40) {
         return NextResponse.json({
           alreadyCompleted: true,
           assessment: {
@@ -73,12 +73,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Student profile not found' }, { status: 404 });
     }
 
-    // Check if already completed
+    // Check if already completed and passed
     const existing = await db.assessment.findUnique({
       where: { jobId_studentId: { jobId, studentId: profile.id } },
     });
-    if (existing?.completedAt) {
-      return NextResponse.json({ error: 'Assessment already completed for this job' }, { status: 409 });
+    if (existing?.completedAt && existing.score >= 40) {
+      return NextResponse.json({ error: 'Assessment already completed and passed for this job' }, { status: 409 });
     }
 
     // Generate the correct assessment to verify answers

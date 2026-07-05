@@ -10,7 +10,6 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from 'sonner';
@@ -54,8 +53,8 @@ Built a full-stack web application using React, Node.js, and PostgreSQL supporti
 E-Commerce Analytics Dashboard
 Developed a data visualization platform using Python, Pandas, and React with interactive charts for sales forecasting.
 
-AI-Powered Chatbot for Student Queries
-Created an NLP-based chatbot using Python, TensorFlow, and Flask that handles 1000+ student queries daily.
+Intelligent Query Assistant for Student Support
+Created a query assistant using Python, TensorFlow, and Flask that handles 1000+ student queries daily.
 
 INTERNSHIP EXPERIENCE
 Software Developer Intern at TechCorp Solutions (May 2024 - July 2024)
@@ -68,7 +67,7 @@ CERTIFICATIONS
 - Meta Front-End Developer Professional Certificate`;
 
 export function StudentDashboard() {
-  const { user, token, logout } = useAuth();
+  const { user, token, logout, fetchMe } = useAuth();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
   const [profile, setProfile] = useState<{
@@ -79,7 +78,13 @@ export function StudentDashboard() {
   const [statusFilter, setStatusFilter] = useState('ALL');
 
   // Resume parser state
-  const [resumeText, setResumeText] = useState('');
+  const [resumeText, setResumeText] = useState(user?.studentProfile?.resumeUrl || '');
+
+  useEffect(() => {
+    if (user?.studentProfile?.resumeUrl && !resumeText) {
+      setResumeText(user.studentProfile.resumeUrl);
+    }
+  }, [user?.studentProfile?.resumeUrl]);
   const [parseResult, setParseResult] = useState<ResumeParseResult | null>(null);
   const [parsing, setParsing] = useState(false);
   const [showResumeDialog, setShowResumeDialog] = useState(false);
@@ -157,14 +162,8 @@ export function StudentDashboard() {
       const result = await api.parseResume(token, resumeText);
       setParseResult(result);
       toast.success(result.summary);
-      // Refresh profile to get updated skills
-      const meRes = await api.me(token);
-      if (meRes.user.studentProfile) {
-        setProfile(p => p ? {
-          ...p,
-          extractedSkills: meRes.user.studentProfile!.extractedSkills || '',
-        } : p);
-      }
+      // Refresh global auth profile state so everything stays in sync
+      await fetchMe();
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
@@ -266,7 +265,7 @@ export function StudentDashboard() {
               <FileSearch className="w-4 h-4 mr-1.5" />
               Resume Skills
               {mySkills.length > 0 && (
-                <Badge variant="secondary" className="ml-1.5 text-[10px] px-1.5 py-0">{mySkills.length}</Badge>
+                <Badge variant="secondary" className="ml-2 text-[10px] px-1.5 py-0">{mySkills.length}</Badge>
               )}
             </TabsTrigger>
           </TabsList>
@@ -405,10 +404,10 @@ export function StudentDashboard() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base">
                     <Upload className="w-5 h-5" />
-                    AI Resume Skill Extractor
+                    Resume Skill Extractor
                   </CardTitle>
                   <CardDescription>
-                    Paste your resume text below. Our AI parser will extract technical skills, categorize them, and update your profile automatically.
+                    Paste your resume text below to extract technical skills, categorize them, and update your profile automatically.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -498,12 +497,12 @@ export function StudentDashboard() {
                         </CardTitle>
                       </CardHeader>
                       <CardContent>
-                        <ScrollArea className="max-h-[200px]">
-                          <div className="space-y-1">
+                        <div className="h-[240px] max-h-[240px] overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                          <div className="h-full overflow-y-auto space-y-1 p-3">
                             {parseResult.extractedSkills.map((s, i) => (
-                              <div key={i} className="flex items-center justify-between py-1">
-                                <span className="text-sm">{s.skill}</span>
-                                <div className="flex items-center gap-2">
+                              <div key={i} className="flex items-start justify-between gap-2 py-1">
+                                <span className="text-sm min-w-0 truncate">{s.skill}</span>
+                                <div className="flex shrink-0 items-center gap-2">
                                   <Badge variant="outline" className="text-[10px]">
                                     {s.category.replace(/-/g, ' ')}
                                   </Badge>
@@ -514,7 +513,7 @@ export function StudentDashboard() {
                               </div>
                             ))}
                           </div>
-                        </ScrollArea>
+                        </div>
                       </CardContent>
                     </Card>
 
@@ -529,11 +528,15 @@ export function StudentDashboard() {
                         </CardHeader>
                         <CardContent>
                           <div className="space-y-1.5">
-                            {parseResult.projects.map((p, i) => (
-                              <p key={i} className="text-sm flex items-start gap-2">
-                                <Hash className="w-3.5 h-3.5 text-muted-foreground mt-0.5 shrink-0" />
-                                {p}
-                              </p>
+                            {parseResult.projects.map((project, i) => (
+                              <div key={i} className="flex flex-col gap-1 rounded-md border border-slate-200 bg-slate-50 p-3">
+                                <div className="flex items-center justify-between gap-3">
+                                  <p className="text-sm font-medium leading-snug text-slate-900">{project.title}</p>
+                                  <Badge variant="secondary" className="text-[10px] uppercase tracking-[0.08em]">
+                                    {project.category}
+                                  </Badge>
+                                </div>
+                              </div>
                             ))}
                           </div>
                         </CardContent>

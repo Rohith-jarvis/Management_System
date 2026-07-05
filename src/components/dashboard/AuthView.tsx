@@ -206,7 +206,7 @@ export function AuthView() {
         </Card>
 
         <p className="text-center text-xs text-muted-foreground mt-6">
-          Placement Coordinator Agent &mdash; Intelligent Campus Placement System
+          Placement Management System &mdash; Intelligent Campus Placement Platform
         </p>
       </div>
     </div>

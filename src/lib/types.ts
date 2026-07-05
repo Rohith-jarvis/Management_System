@@ -169,7 +169,7 @@ export interface ResumeParseResult {
   }>;
   skillCount: number;
   categoryBreakdown: Record<string, number>;
-  projects: string[];
+  projects: Array<{ title: string; category: string }>;
   skillsString: string;
   summary: string;
 }

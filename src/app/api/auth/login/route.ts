@@ -14,7 +14,15 @@ export async function POST(request: NextRequest) {
 
     const user = await db.user.findUnique({
       where: { email },
-      select: { id: true, email: true, name: true, role: true, password: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        password: true,
+        studentProfile: true,
+        recruiterProfile: true,
+      },
     });
 
     if (!user) {

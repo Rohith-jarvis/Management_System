@@ -44,6 +44,30 @@ export async function POST() {
       data: { userId: recruiter3User.id, company: 'Wipro', designation: 'Campus Recruiter', phone: '+91-9876543212' },
     });
 
+    const recruiterGooglePassword = await bcrypt.hash('recruiter123', 10);
+    const recruiterGoogleUser = await db.user.create({
+      data: { email: 'hr@google.com', name: 'Sundar Pichai', password: recruiterGooglePassword, role: 'RECRUITER' },
+    });
+    const recruiterGoogle = await db.recruiterProfile.create({
+      data: { userId: recruiterGoogleUser.id, company: 'Google', designation: 'Technical Recruiter', phone: '+91-9876543213' },
+    });
+
+    const recruiterMicrosoftPassword = await bcrypt.hash('recruiter123', 10);
+    const recruiterMicrosoftUser = await db.user.create({
+      data: { email: 'jobs@microsoft.com', name: 'Satya Nadella', password: recruiterMicrosoftPassword, role: 'RECRUITER' },
+    });
+    const recruiterMicrosoft = await db.recruiterProfile.create({
+      data: { userId: recruiterMicrosoftUser.id, company: 'Microsoft', designation: 'Talent Sourcer', phone: '+91-9876543214' },
+    });
+
+    const recruiterAmazonPassword = await bcrypt.hash('recruiter123', 10);
+    const recruiterAmazonUser = await db.user.create({
+      data: { email: 'careers@amazon.com', name: 'Andy Jassy', password: recruiterAmazonPassword, role: 'RECRUITER' },
+    });
+    const recruiterAmazon = await db.recruiterProfile.create({
+      data: { userId: recruiterAmazonUser.id, company: 'Amazon', designation: 'Recruiting Lead', phone: '+91-9876543215' },
+    });
+
     // Create Students
     const branches = ['CSE', 'ECE', 'IT', 'ME', 'CE', 'EE'];
     const studentData = [
@@ -67,6 +91,8 @@ export async function POST() {
       { name: 'Tanvi Deshmukh', branch: 'ECE', cgpa: 8.7, backlogs: 0, rollNo: 'ECE2024004', skills: 'Python,C++,VHDL,Verilog,SQL,Embedded Systems,Linux,Docker,Git' },
       { name: 'Harsh Vardhan', branch: 'CSE', cgpa: 6.5, backlogs: 3, rollNo: 'CSE2024008', skills: 'HTML,CSS,JavaScript,PHP,Git' },
       { name: 'Ishita Banerjee', branch: 'IT', cgpa: 8.0, backlogs: 0, rollNo: 'IT2024004', skills: 'Java,Python,SQL,React,Angular,Docker,AWS,Git' },
+      { name: 'Rohith Rohan', branch: 'CSE', cgpa: 9.0, backlogs: 0, rollNo: 'CSE2024999', skills: 'Java,Python,JavaScript,React,Node.js,SQL,HTML,CSS', isCustom: true, email: 'rohithrohan2164@gamial.com' },
+      { name: 'Rohith Rohan', branch: 'CSE', cgpa: 9.0, backlogs: 0, rollNo: 'CSE2024998', skills: 'Java,Python,JavaScript,React,Node.js,SQL,HTML,CSS', isCustom: true, email: 'rohithrohan2164@gmail.com' },
     ];
 
     const studentPassword = await bcrypt.hash('student123', 10);
@@ -74,11 +100,13 @@ export async function POST() {
 
     for (let i = 0; i < studentData.length; i++) {
       const s = studentData[i];
+      const email = (s as any).isCustom ? (s as any).email : `${s.rollNo.toLowerCase()}@college.edu`;
+      const password = (s as any).isCustom ? await bcrypt.hash('rohithrohan2164', 10) : studentPassword;
       const user = await db.user.create({
         data: {
-          email: `${s.rollNo.toLowerCase()}@college.edu`,
+          email,
           name: s.name,
-          password: studentPassword,
+          password,
           role: 'STUDENT',
         },
       });
@@ -94,7 +122,7 @@ export async function POST() {
           extractedSkills: (s as Record<string, string>).skills || '',
         },
       });
-      students.push({ id: profile.id, branch: profile.branch, cgpa: profile.cgpa, backlogs: profile.backlogs });
+      students.push({ id: profile.id, branch: profile.branch, cgpa: profile.cgpa, backlogs: profile.backlogs, rollNo: profile.rollNo });
     }
 
     // Create Jobs
@@ -102,6 +130,9 @@ export async function POST() {
       { title: 'Software Engineer', company: 'TCS', postedById: recruiter1.id, minCgpa: 7.0, maxBacklogs: 0, eligibleBranches: 'CSE,IT,ECE', packageLPA: 7.0, location: 'Bangalore', description: 'Full-stack development role with focus on cloud-native applications. Work on enterprise-scale projects using Java, Angular, and microservices architecture.' },
       { title: 'Systems Engineer', company: 'Infosys', postedById: recruiter2.id, minCgpa: 6.5, maxBacklogs: 2, eligibleBranches: 'CSE,IT,ECE,ME,CE,EE', packageLPA: 5.5, location: 'Hyderabad', description: 'Systems engineering role involving infrastructure management, DevOps practices, and application support for global clients.' },
       { title: 'Data Analyst', company: 'Wipro', postedById: recruiter3.id, minCgpa: 8.0, maxBacklogs: 0, eligibleBranches: 'CSE,IT', packageLPA: 8.0, location: 'Pune', description: 'Data analytics role focused on business intelligence, data visualization, and machine learning model deployment.' },
+      { title: 'Software Engineer', company: 'Google', postedById: recruiterGoogle.id, minCgpa: 8.5, maxBacklogs: 0, eligibleBranches: 'CSE,IT,ECE', packageLPA: 35.0, location: 'Bangalore', description: 'Work on Google Cloud platform or Search infrastructure. Requires solid foundations in algorithms, system design, and distributed systems.' },
+      { title: 'Software Engineer - Intern', company: 'Microsoft', postedById: recruiterMicrosoft.id, minCgpa: 8.0, maxBacklogs: 0, eligibleBranches: 'CSE,IT,ECE', packageLPA: 24.0, location: 'Hyderabad', description: 'Join the Azure team to build scalable services. Leverage C#, C++, Python, and Java to deliver high-quality platform features.' },
+      { title: 'Cloud Support Associate', company: 'Amazon', postedById: recruiterAmazon.id, minCgpa: 7.0, maxBacklogs: 1, eligibleBranches: 'CSE,IT,ECE,EE', packageLPA: 12.0, location: 'Chennai', description: 'Provide world-class support to customers using AWS. Troubleshoot cloud systems, networking, databases, and Linux environments.' },
     ];
 
     const jobs: Array<{ id: string; minCgpa: number; maxBacklogs: number; eligibleBranches: string }> = [];
@@ -131,6 +162,10 @@ export async function POST() {
     for (const job of jobs) {
       const branches = job.eligibleBranches.split(',');
       for (const student of students) {
+        // Skip auto-applying for Rohith so they can test the application and assessment flow manually
+        if ((student as any).rollNo === 'CSE2024999' || (student as any).rollNo === 'CSE2024998') {
+          continue;
+        }
         if (
           student.cgpa >= job.minCgpa &&
           student.backlogs <= job.maxBacklogs &&
@@ -153,9 +188,9 @@ export async function POST() {
       success: true,
       message: 'Database seeded with demo data',
       stats: {
-        users: 1 + 3 + studentData.length,
+        users: 1 + 6 + studentData.length,
         students: studentData.length,
-        recruiters: 3,
+        recruiters: 6,
         jobs: jobs.length,
         applications: appCount,
       },
@@ -163,6 +198,7 @@ export async function POST() {
         tpo: { email: 'tpo@college.edu', password: 'admin123' },
         recruiter: { email: 'hr@tcs.com', password: 'recruiter123' },
         student: { email: 'cse2024001@college.edu', password: 'student123' },
+        customStudent: { email: 'rohithrohan2164@gamial.com', password: 'rohithrohan2164' }
       },
     });
   } catch (error) {

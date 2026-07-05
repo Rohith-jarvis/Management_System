@@ -231,6 +231,7 @@ export function TPODashboard() {
             <TabsTrigger value="agent"><Bot className="w-4 h-4 mr-1.5" />Agent</TabsTrigger>
             <TabsTrigger value="placement-analytics"><TrendingUp className="w-4 h-4 mr-1.5" />Placement Analytics</TabsTrigger>
             <TabsTrigger value="branches"><BarChart3 className="w-4 h-4 mr-1.5" />Charts</TabsTrigger>
+            <TabsTrigger value="futures"><Sparkles className="w-4 h-4 mr-1.5" />Futures</TabsTrigger>
           </TabsList>
 
           {/* Drives Tab */}
@@ -624,7 +625,7 @@ export function TPODashboard() {
                       <Sparkles className="w-5 h-5 text-amber-600" />
                       Top Skills Across Students
                     </CardTitle>
-                    <CardDescription>Most common skills extracted from student resumes via AI parser</CardDescription>
+                    <CardDescription>Most common skills extracted from student resumes via resume parsing</CardDescription>
                   </CardHeader>
                   <CardContent>
                     {(analytics?.topSkills && analytics.topSkills.length > 0) ? (
@@ -805,6 +806,41 @@ export function TPODashboard() {
                 </Card>
               )}
             </div>
+          </TabsContent>
+
+          {/* Futures Tab */}
+          <TabsContent value="futures">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold">Futures</h2>
+              <Dialog open={false} onOpenChange={() => {}}>
+                <DialogTrigger asChild>
+                  <Button onClick={() => { /* placeholder for future dialog */ }}><Plus className="w-4 h-4 mr-1.5" />New Future</Button>
+                </DialogTrigger>
+              </Dialog>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Upcoming Futures & Initiatives</CardTitle>
+                <CardDescription>Define future programs, workshops, or special drives that the TPO plans to run.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground mb-3">This section lists upcoming initiatives. You can track planned activities and their planned dates.</p>
+                <div className="grid gap-3">
+                  <div className="p-4 rounded-lg bg-slate-50">
+                    <h3 className="font-semibold">Industry Workshop: Cloud Fundamentals</h3>
+                    <p className="text-xs text-muted-foreground">Planned Date: 2026-08-15 · Category: Workshop</p>
+                    <p className="mt-2 text-sm">A hands-on workshop introducing cloud basics, containers and deployment.</p>
+                  </div>
+
+                  <div className="p-4 rounded-lg bg-slate-50">
+                    <h3 className="font-semibold">Soft Skills Bootcamp</h3>
+                    <p className="text-xs text-muted-foreground">Planned Date: 2026-09-01 · Category: Training</p>
+                    <p className="mt-2 text-sm">Resume writing, communication and interview preparation sessions for final year students.</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </main>

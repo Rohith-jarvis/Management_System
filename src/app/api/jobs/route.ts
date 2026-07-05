@@ -4,12 +4,21 @@ import { withAuth } from '@/lib/middleware';
 
 // GET /api/jobs — list all jobs (all authenticated users)
 export async function GET(request: NextRequest) {
-  return withAuth(request, async () => {
+  return withAuth(request, async (payload) => {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status') || undefined;
 
     const where: Record<string, unknown> = {};
     if (status) where.status = status;
+
+    if (payload.role === 'RECRUITER') {
+      let recruiter = await db.recruiterProfile.findUnique({ where: { userId: payload.userId } });
+      // If recruiter profile missing, return empty list for GET (no jobs yet)
+      if (!recruiter) {
+        return NextResponse.json({ jobs: [] });
+      }
+      where.postedById = recruiter.id;
+    }
 
     const jobs = await db.job.findMany({
       where,
@@ -38,9 +47,12 @@ export async function POST(request: NextRequest) {
     let postedById: string | undefined;
 
     if (payload.role === 'RECRUITER') {
-      const recruiter = await db.recruiterProfile.findUnique({ where: { userId: payload.userId } });
+      let recruiter = await db.recruiterProfile.findUnique({ where: { userId: payload.userId } });
+      // If recruiter profile doesn't exist yet, create one using provided company
       if (!recruiter) {
-        return NextResponse.json({ error: 'Recruiter profile not found' }, { status: 404 });
+        recruiter = await db.recruiterProfile.create({
+          data: { userId: payload.userId, company: company, designation: 'Recruiter Created' },
+        });
       }
       postedById = recruiter.id;
     } else if (payload.role === 'TPO') {
@@ -92,10 +104,14 @@ export async function POST(request: NextRequest) {
     }));
 
     if (applicationData.length > 0) {
-      await db.application.createMany({
-        data: applicationData,
-        skipDuplicates: true,
-      });
+      // Create applications one-by-one and ignore duplicates (safer across Prisma versions)
+      for (const dataItem of applicationData) {
+        try {
+          await db.application.create({ data: dataItem });
+        } catch (err) {
+          // ignore unique constraint errors
+        }
+      }
     }
 
     return NextResponse.json({

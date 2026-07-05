@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
           where: { completedAt: { not: null } },
           select: { score: true, job: { select: { title: true, company: true } } },
         },
-        _count: { applications: true },
+        _count: { select: { applications: true } },
       },
       orderBy: { cgpa: 'desc' },
     });
